@@ -1,0 +1,83 @@
+.draw-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 16px;
+}
+
+.draw-sidebar {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  font: 14px system-ui, sans-serif;
+}
+
+.draw-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.draw-folder-path {
+  overflow-wrap: anywhere;
+}
+
+.draw-sidebar-field,
+.draw-content {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.draw-file-list {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background-color: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.draw-file-list option {
+  padding: 5px 6px;
+}
+
+@media (max-width: 720px) {
+  .draw-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draw-sidebar {
+    position: static;
+  }
+}
+@media (min-width: 721px) {
+  .draw-sidebar {
+    box-sizing: border-box;
+    height: calc(100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .draw-sidebar-field:has(.draw-file-list) {
+    flex: 1;
+    min-height: 96px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .draw-file-list {
+    height: 100%;
+    min-height: 0;
+  }
+}
