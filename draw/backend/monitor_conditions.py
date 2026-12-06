@@ -4,7 +4,7 @@ import re
 import numpy as np
 import pandas as pd
 
-PATTERN = re.compile(r'synth_plane11_(\d{8}_\d{6})_(\d{4})\.csv', re.I)
+PATTERN = re.compile(r'synth_plane11_(\d{8}_\d{6})_(\d{4})\.(?:csv|txt)', re.I)
 TARGETS = ('K1', 'K2', 'N_TC')
 START, SOLO, GROUND, AIR, STOP = PHASES = ('启动过程', '单发运行', '双发地面运行', '双发空中运行', '停机降速')
 UNKNOWN = '观测不足'

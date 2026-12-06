@@ -1,0 +1,10 @@
+**
+!draw/
+!draw/backend/
+!draw/backend/conditions.py
+!draw/backend/csv_columns.py
+!united-detection/
+!united-detection/Dockerfile
+!united-detection/experiment.py
+!united-detection/models.py
+!united-detection/report.py

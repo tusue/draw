@@ -3,7 +3,7 @@ param(
     [ValidateRange(1, 65535)]
     [int]$Port = 8765,
 
-    [string]$PythonPath = 'D:\venvs\TSExpert-draw\Scripts\python.exe',
+    [string]$PythonPath = (Join-Path $PSScriptRoot '.venv\Scripts\python.exe'),
 
     [switch]$SkipBuild
 )

@@ -14,7 +14,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from .monitor import OUTPUT, SELECTED_OUTPUT, overlay
-from .conditions import classify
+from .conditions import HEALTH_PHASES, classify
+from .csv_columns import CSV_SUFFIXES, read_column_map
 from .monitor_conditions import SELECTED_PHASES, classify as classify_monitoring
 from .series import build_series
 from .filtering import normalize_filter_config, filter_hash
@@ -32,6 +33,18 @@ def _load_saved_dir() -> Path | None:
         return None
 
 _default_dir = _load_saved_dir() or (Path(os.environ['DRAW_DATA_DIR']) if os.environ.get('DRAW_DATA_DIR') else None)
+_csv_encoding = os.environ.get('DRAW_CSV_ENCODING', 'utf-8-sig')
+_map_path = os.environ.get('DRAW_COLUMN_MAP')
+_column_map = read_column_map(Path(_map_path)) if _map_path else {}
+
+
+def read_frame(path, **kwargs):
+    frame = pd.read_csv(path, encoding=_csv_encoding, **kwargs)
+    displaced = [
+        target for source, target in _column_map.items()
+        if source != target and source in frame and target not in _column_map
+    ]
+    return frame.drop(columns=displaced, errors='ignore').rename(columns=_column_map)
 # Parsed frames are large (~10 MB per flight file at 16 Hz), so keep only a few recent ones.
 FRAME_CACHE_LIMIT = 8
 _frames: OrderedDict[str, tuple[int, pd.DataFrame]] = OrderedDict()
@@ -55,7 +68,7 @@ def columns_of(path: Path) -> list[str]:
     if cached is not None and cached[0] == mtime:
         return cached[1]
     try:
-        columns = pd.read_csv(path, nrows=0).columns.tolist()
+        columns = read_frame(path, nrows=0).columns.tolist()
     except Exception:
         columns = []
     _header_cache[key] = (mtime, columns)
@@ -119,7 +132,8 @@ def csv_files(data_dir: Path | None) -> list[Path]:
     if data_dir is None:
         return []
     try:
-        files = [p for p in data_dir.rglob('*.csv') if _safe_is_file(p)]
+        files = [p for p in data_dir.rglob('*')
+                 if p.suffix.lower() in CSV_SUFFIXES and _safe_is_file(p)]
     except OSError as exc:
         raise HTTPException(status_code=422, detail=f'数据目录不可读: {data_dir} ({exc})') from exc
     return sorted(files, key=lambda p: (p.relative_to(data_dir).as_posix().lower(), p.name.lower()))
@@ -156,7 +170,7 @@ def get_frame(file_id: int, data_dir: Path | None) -> pd.DataFrame:
             _frames.move_to_end(key)
             return cached[1]
     try:
-        frame = pd.read_csv(path)
+        frame = read_frame(path)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f'读取 {path.name} 失败: {exc}') from exc
     with _frame_lock:
@@ -215,7 +229,8 @@ def has_csv(root: Path, cap: int = 20000) -> bool:
     """Whether any CSV exists under root (matching the recursive file list), with a scan cap so
     browsing huge system folders stays responsive."""
     try:
-        for index, entry in enumerate(root.rglob('*.csv')):
+        candidates = (path for path in root.rglob('*') if path.suffix.lower() in CSV_SUFFIXES)
+        for index, entry in enumerate(candidates):
             if index >= cap:
                 return False
             if _safe_is_file(entry):
@@ -241,7 +256,8 @@ def metadata(file_id: int, data_dir: str | None = None):
     frame = get_frame(file_id, directory)
     candidates = time_candidates(frame.columns)
     rate = estimate_sample_rate(frame, candidates[0]) if candidates else None
-    conditions = classify(csv_files(directory)[file_id - 1], frame, rate) if directory else None
+    conditions = classify(csv_files(directory)[file_id - 1], frame, rate,
+                          allow_other_names=True) if directory else None
     return {'id': file_id, 'conditions': conditions, 'columns': frame.select_dtypes(include='number').columns.tolist(),
             'all_columns': frame.columns.tolist(), 'time_candidates': candidates,
             'sample_rate_hz': rate,
@@ -263,11 +279,13 @@ def detection(file_id: int, data_dir: str | None = None):
     frame = get_frame(file_id, directory)
     path = csv_files(directory)[file_id - 1]
     rate = estimate_sample_rate(frame, 'T') if 'T' in frame else None
-    original = classify(path, frame, rate)
+    original = classify(path, frame, rate, allow_other_names=True)
     if original is None or 'notice' in original:
         return original
-    selected = [s for s in original['phase'] if s['label'] in SELECTED_PHASES]
-    return dict(phase=selected, injected=original['injected'], monitoring=overlay(path, SELECTED_OUTPUT, selected))
+    selected = [s for s in original['phase'] if s['label'] in (*SELECTED_PHASES, *HEALTH_PHASES)]
+    replay_spans = [s for s in selected if s['label'] in SELECTED_PHASES]
+    return dict(phase=selected, injected=original['injected'],
+                monitoring=overlay(path, SELECTED_OUTPUT, replay_spans))
 
 
 @app.get('/api/data/files/{file_id}/series')

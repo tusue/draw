@@ -1,0 +1,14 @@
+**
+!detection/
+!detection/Dockerfile
+!detection/build_bytecode.py
+!detection/requirements-docker.txt
+!detection/batch_similarity.py
+!detection/phase_similarity.py
+!detection/similarity_report.py
+!draw/
+!draw/backend/
+!draw/backend/*.py
+draw/backend/test_*.py
+!draw/dist/
+!draw/dist/**

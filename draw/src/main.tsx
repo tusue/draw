@@ -13,7 +13,7 @@ const TAB_DIR_KEY = 'portable-flight-trend.tab-dir.v1';
 const LAST_FILE_KEY = 'portable-flight-trend.last-file.v1';
 function fileListLabel(name: string): string {
   const basename = name.split(/[\\/]/).pop() ?? name;
-  const match = /(?:^|_)(\d{4})(\d{2})(\d{2})_(?:[01]\d|2[0-3])[0-5]\d[0-5]\d_(\d+)\.csv$/i.exec(basename);
+  const match = /(?:^|_)(\d{4})(\d{2})(\d{2})_(?:[01]\d|2[0-3])[0-5]\d[0-5]\d_(\d+)\.(?:csv|txt)$/i.exec(basename);
   if (!match) return name;
   const [, year, month, day, round] = match;
   const date = year + '-' + month + '-' + day;
@@ -100,9 +100,10 @@ function Demo() {
     let savedDir: string | null = null;
     try { savedDir = sessionStorage.getItem(TAB_DIR_KEY); } catch { /* use the default folder */ }
     const linkDir = new URLSearchParams(window.location.search).get('data_dir');
-    if (linkDir) savedDir = linkDir;
-    const url = savedDir === null ? '/api/files' : `/api/files?data_dir=${encodeURIComponent(savedDir)}`;
-    jsonFetch(url).then(d => {
+    const filesAt = (path: string) => jsonFetch(`/api/files?data_dir=${encodeURIComponent(path)}`);
+    const initialFiles = linkDir ? filesAt(linkDir) : jsonFetch('/api/files').then(defaults =>
+      defaults.dir === '/input' || savedDir === null ? defaults : filesAt(savedDir));
+    initialFiles.then(d => {
       try { sessionStorage.setItem(TAB_DIR_KEY, d.dir ?? ''); } catch { /* retain the folder in memory */ }
       setFiles(d.files);
       setDir(d.dir ?? undefined);

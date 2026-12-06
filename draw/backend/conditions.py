@@ -5,6 +5,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+HEALTH_PHASES = (
+    '顺序启动', '起飞前热身', '空中爬升', '空中高度平稳',
+    '空中下降', '空中缓降', '停机前待机', '共同停机降速',
+)
+
 
 def segments(labels, times, rate):
     edges = np.r_[0, np.flatnonzero(labels[1:] != labels[:-1]) + 1, len(labels)]
@@ -99,9 +104,9 @@ def engine_cycles(values, valid, hz):
     return cycles
 
 
-def classify(path: Path, frame, rate):
-    match = re.fullmatch(r'synth_plane11_\d{8}_\d{6}_(\d{4})\.csv', path.name, re.I)
-    if not match:
+def classify(path: Path, frame, rate, *, allow_other_names=False):
+    match = re.fullmatch(r'synth_plane11_\d{8}_\d{6}_(\d{4})\.(?:csv|txt)', path.name, re.I)
+    if not match and not allow_other_names:
         return None
     if not rate or not {'T', 'H_p', 'K1', 'K2', 'N_TC'} <= set(frame):
         return {'notice': '缺少工况划分所需的时间或测量列。'}
@@ -188,5 +193,5 @@ def classify(path: Path, frame, rate):
             limit = 300 if (stop - start) / rate < 30 else 200
             if np.ptp(h[start:stop]) < limit:
                 span['label'] = '空中高度平稳'
-    result['injected'] = match[1] in {'0016', '0031'}
+    result['injected'] = bool(match and match[1] in {'0016', '0031'})
     return result
