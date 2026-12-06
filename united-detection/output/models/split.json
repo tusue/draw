@@ -1,0 +1,144 @@
+{
+  "channels": [
+    "N_TC",
+    "K1",
+    "K2"
+  ],
+  "phases": [
+    "顺序启动",
+    "起飞前热身",
+    "空中爬升",
+    "空中高度平稳",
+    "空中下降",
+    "空中缓降",
+    "停机前待机",
+    "共同停机降速"
+  ],
+  "seed": 42,
+  "epochs": 3,
+  "mean": [
+    77467.40308459735,
+    87.06337640837228,
+    87.78424885081029
+  ],
+  "scale": [
+    13628.247851613944,
+    14.448191305630768,
+    12.232909285379899
+  ],
+  "device": "cuda",
+  "batch_size": 256,
+  "train_all": true,
+  "bf16": true,
+  "training_stride": 1,
+  "training_windows": 1557955,
+  "training_windows_by_file": [
+    {
+      "file": "normal/synth_plane11_20260113_080119_0001.csv",
+      "windows": 91005
+    },
+    {
+      "file": "normal/synth_plane11_20260113_143304_0002.csv",
+      "windows": 87087
+    },
+    {
+      "file": "normal/synth_plane11_20260113_172918_0004.csv",
+      "windows": 88342
+    },
+    {
+      "file": "normal/synth_plane11_20260114_113109_0005.csv",
+      "windows": 89516
+    },
+    {
+      "file": "normal/synth_plane11_20260114_142510_0007.csv",
+      "windows": 86317
+    },
+    {
+      "file": "normal/synth_plane11_20260114_172647_0009.csv",
+      "windows": 89462
+    },
+    {
+      "file": "normal/synth_plane11_20260127_174046_0019.csv",
+      "windows": 81041
+    },
+    {
+      "file": "normal/synth_plane11_20260307_081437_0029.csv",
+      "windows": 65593
+    },
+    {
+      "file": "normal/synth_plane11_20260313_150234_0033.csv",
+      "windows": 91530
+    },
+    {
+      "file": "normal/synth_plane11_20260317_112956_0034.csv",
+      "windows": 93264
+    },
+    {
+      "file": "normal/synth_plane11_20260319_143150_0035.csv",
+      "windows": 89990
+    },
+    {
+      "file": "normal/synth_plane11_20260325_130025_0037.csv",
+      "windows": 83890
+    },
+    {
+      "file": "normal/synth_plane11_20260327_144423_0038.csv",
+      "windows": 80876
+    },
+    {
+      "file": "normal/synth_plane11_20260327_175852_0039.csv",
+      "windows": 106257
+    },
+    {
+      "file": "normal/synth_plane11_20260330_081307_0040.csv",
+      "windows": 88770
+    },
+    {
+      "file": "normal/synth_plane11_20260331_181402_0041.csv",
+      "windows": 95888
+    },
+    {
+      "file": "normal/synth_plane11_20260402_114355_0043.csv",
+      "windows": 64193
+    },
+    {
+      "file": "abnormal/synth_plane11_20260310_175314_0031.csv",
+      "windows": 84934
+    }
+  ],
+  "aggregation": "weighted_mean",
+  "phase_weights": {
+    "顺序启动": 2,
+    "起飞前热身": 2,
+    "空中爬升": 1,
+    "空中高度平稳": 1,
+    "空中下降": 1,
+    "空中缓降": 1,
+    "停机前待机": 1,
+    "共同停机降速": 1
+  },
+  "files": {
+    "train": [
+      "normal/synth_plane11_20260113_080119_0001.csv",
+      "normal/synth_plane11_20260113_143304_0002.csv",
+      "normal/synth_plane11_20260113_172918_0004.csv",
+      "normal/synth_plane11_20260114_113109_0005.csv",
+      "normal/synth_plane11_20260114_142510_0007.csv",
+      "normal/synth_plane11_20260114_172647_0009.csv",
+      "normal/synth_plane11_20260127_174046_0019.csv",
+      "normal/synth_plane11_20260307_081437_0029.csv",
+      "normal/synth_plane11_20260313_150234_0033.csv",
+      "normal/synth_plane11_20260317_112956_0034.csv",
+      "normal/synth_plane11_20260319_143150_0035.csv",
+      "normal/synth_plane11_20260325_130025_0037.csv",
+      "normal/synth_plane11_20260327_144423_0038.csv",
+      "normal/synth_plane11_20260327_175852_0039.csv",
+      "normal/synth_plane11_20260330_081307_0040.csv",
+      "normal/synth_plane11_20260331_181402_0041.csv",
+      "normal/synth_plane11_20260402_114355_0043.csv",
+      "abnormal/synth_plane11_20260310_175314_0031.csv"
+    ],
+    "calibration": [],
+    "test": []
+  }
+}

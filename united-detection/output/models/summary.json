@@ -1,0 +1,256 @@
+{
+  "TCN+Transformer": {
+    "threshold": 1.7608352626499124,
+    "threshold_source": "in_sample_labeled_calibration",
+    "baseline": {
+      "顺序启动": 1.1494132280349731,
+      "起飞前热身": 1.4493825435638428,
+      "空中爬升": 1.2419750690460205,
+      "空中高度平稳": 1.2734256982803345,
+      "空中下降": 1.1696674823760986,
+      "空中缓降": 1.0798667669296265,
+      "停机前待机": 1.1147253513336182,
+      "共同停机降速": 1.1013429164886475
+    },
+    "training_scores": {
+      "synth_plane11_20260113_080119_0001.csv": {
+        "score": 1.0800216665644466,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260113_143304_0002.csv": {
+        "score": 1.1522785582526616,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260113_172918_0004.csv": {
+        "score": 1.086160529125048,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260114_113109_0005.csv": {
+        "score": 0.9629290826135424,
+        "total_weight": 10,
+        "top_phase": "起飞前热身",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260114_142510_0007.csv": {
+        "score": 1.21385850146845,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260114_172647_0009.csv": {
+        "score": 1.0262168266381653,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260127_174046_0019.csv": {
+        "score": 1.298348689791134,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260307_081437_0029.csv": {
+        "score": 1.6623259839438493,
+        "total_weight": 10,
+        "top_phase": "空中高度平稳",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260313_150234_0033.csv": {
+        "score": 0.9254881790106224,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260317_112956_0034.csv": {
+        "score": 1.0201485066967246,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260319_143150_0035.csv": {
+        "score": 0.9753687200085067,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260325_130025_0037.csv": {
+        "score": 1.1378362007694376,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260327_144423_0038.csv": {
+        "score": 0.9685904684609028,
+        "total_weight": 10,
+        "top_phase": "起飞前热身",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260327_175852_0039.csv": {
+        "score": 0.9965746401978754,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260330_081307_0040.csv": {
+        "score": 1.7608352626499124,
+        "total_weight": 9,
+        "top_phase": "空中高度平稳",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260331_181402_0041.csv": {
+        "score": 0.9446586422717712,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260402_114355_0043.csv": {
+        "score": 1.0130600261856717,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      }
+    },
+    "abnormal_calibration_scores": {
+      "synth_plane11_20260310_175314_0031.csv": {
+        "score": 2.813729361931792,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      }
+    },
+    "test_files": 0
+  },
+  "TCN+Transformer+CL": {
+    "threshold": 1.7231785827635968,
+    "threshold_source": "in_sample_labeled_calibration",
+    "baseline": {
+      "顺序启动": 1.1652978658676147,
+      "起飞前热身": 1.4126790761947632,
+      "空中爬升": 1.2291072607040405,
+      "空中高度平稳": 1.2625967264175415,
+      "空中下降": 1.2506943941116333,
+      "空中缓降": 0.9603762626647949,
+      "停机前待机": 1.3543999195098877,
+      "共同停机降速": 1.1506648063659668
+    },
+    "training_scores": {
+      "synth_plane11_20260113_080119_0001.csv": {
+        "score": 1.066338563922862,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260113_143304_0002.csv": {
+        "score": 1.0274185481995546,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260113_172918_0004.csv": {
+        "score": 0.9832672422067371,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260114_113109_0005.csv": {
+        "score": 0.9887191939739282,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260114_142510_0007.csv": {
+        "score": 1.1873502759377246,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260114_172647_0009.csv": {
+        "score": 0.9368117660076235,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260127_174046_0019.csv": {
+        "score": 1.4791667843840053,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260307_081437_0029.csv": {
+        "score": 1.7231785827635968,
+        "total_weight": 10,
+        "top_phase": "空中高度平稳",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260313_150234_0033.csv": {
+        "score": 0.9462726757632269,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260317_112956_0034.csv": {
+        "score": 1.0435374881275457,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260319_143150_0035.csv": {
+        "score": 0.9239645142200276,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260325_130025_0037.csv": {
+        "score": 1.1029197097258163,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260327_144423_0038.csv": {
+        "score": 0.9608500910608907,
+        "total_weight": 10,
+        "top_phase": "顺序启动",
+        "coverage": "8/8"
+      },
+      "synth_plane11_20260327_175852_0039.csv": {
+        "score": 1.007619906793723,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260330_081307_0040.csv": {
+        "score": 1.668775305344281,
+        "total_weight": 9,
+        "top_phase": "空中高度平稳",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260331_181402_0041.csv": {
+        "score": 0.9477758088469318,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      },
+      "synth_plane11_20260402_114355_0043.csv": {
+        "score": 1.0505911246152473,
+        "total_weight": 9,
+        "top_phase": "顺序启动",
+        "coverage": "7/8"
+      }
+    },
+    "abnormal_calibration_scores": {
+      "synth_plane11_20260310_175314_0031.csv": {
+        "score": 2.8123457084483596,
+        "total_weight": 9,
+        "top_phase": "起飞前热身",
+        "coverage": "7/8"
+      }
+    },
+    "test_files": 0
+  }
+}

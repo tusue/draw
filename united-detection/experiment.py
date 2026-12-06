@@ -23,6 +23,7 @@ from backend.csv_columns import CSV_SUFFIXES, read_column_map
 
 WINDOW, RATE, SEED = 256, 16, 42
 PHASE_WEIGHTS = {phase: 2 if i < 2 else 1 for i, phase in enumerate(HEALTH_PHASES)}
+CHANNELS = ('N_TC', 'K1', 'K2')
 MODELS = ('TCN', 'TCN+Transformer', 'TCN+Transformer+CL')
 
 
@@ -56,7 +57,7 @@ def read_telemetry(path, encoding):
     raise ValueError(f'{path.name}: cannot decode telemetry; specify --encoding for this dataset')
 
 
-def load(path, column_map=None, encoding='auto'):
+def load(path, column_map=None, encoding='auto', multivariate=True):
     frame = read_telemetry(path, encoding)
     if column_map is not None:
         missing = set(column_map) - set(frame.columns)
@@ -76,15 +77,21 @@ def load(path, column_map=None, encoding='auto'):
     delta = np.diff(times)
     delta[delta < -43200] += 86400
     gap = ~(np.abs(delta - 1/RATE) <= .002)
-    seconds = times - times[np.flatnonzero(np.isfinite(times))[0]]
+    first_time = next(iter(times[np.isfinite(times)]), np.nan)
+    seconds = times - first_time
     seconds = np.where(seconds < -43200, seconds + 86400, seconds)
-    raw = pd.to_numeric(frame['N_TC'], errors='coerce').to_numpy(dtype=np.float32)
-    valid = np.isfinite(raw) & np.isfinite(times)
-    edges = np.r_[0, np.flatnonzero(gap | (valid[1:] != valid[:-1])) + 1, len(raw)]
+    measurements = frame[list(CHANNELS)] if multivariate else frame[['N_TC']]
+    raw = measurements.apply(pd.to_numeric, errors='coerce').to_numpy(dtype=np.float32)
+    if not multivariate:
+        raw = raw[:, 0]
+    valid = np.isfinite(times) & (labels >= 0)
+    valid &= np.isfinite(raw).all(axis=1) if multivariate else np.isfinite(raw)
+    boundary = gap | (labels[1:] != labels[:-1]) | (valid[1:] != valid[:-1])
+    edges = np.r_[0, np.flatnonzero(boundary) + 1, len(raw)]
     rows = np.concatenate([np.arange(a + WINDOW, b) for a, b in zip(edges[:-1], edges[1:])
-                           if valid[a] and b - a > WINDOW] or [np.empty(0, dtype=int)])
+                           if b - a > WINDOW and valid[a]] or [np.empty(0, dtype=int)])
     return dict(name=path.name, raw=raw, labels=labels, seconds=seconds,
-                times=frame['T'].to_numpy(), spans=result['phase'], rows=rows)
+                times=frame['T'].to_numpy(), spans=[s for s in result['phase'] if s['label'] in HEALTH_PHASES], rows=rows, valid=valid)
 
 
 class Windows(Dataset):
@@ -114,12 +121,20 @@ def evaluate(model, loader, device, stage):
     model.eval()
     size = len(loader.dataset)
     print(f'  {stage}: scoring {size:,} points', flush=True)
-    errors = np.empty(size, dtype=np.float32)
+    errors = np.empty((size, 6) if model.multivariate else size, dtype=np.float32)
     offset = 0
     next_report = 100_000
     for x, y, _, _ in loader:
-        prediction = model(x.to(device))
-        batch = (prediction - y.to(device)).abs().cpu().numpy()
+        x, y = x.to(device), y.to(device)
+        residual = y - model(x)
+        if model.multivariate:
+            current = torch.cat((x[:, 1:], y[:, None]), dim=1)
+            cross = [model.cross_prediction(current, torch.full((len(y),), i, device=device))
+                     for i in range(3)]
+            residual = torch.cat((residual, y - torch.stack(cross, dim=1)), dim=1)
+        else:
+            residual = residual.abs()
+        batch = residual.cpu().numpy()
         errors[offset:offset + len(batch)] = batch
         offset += len(batch)
         if offset >= next_report:
@@ -151,16 +166,31 @@ def train(model, train_set, args, device, checkpoint_path, identity):
             break
         model.train()
         total = torch.zeros((), device=device)
+        seen, next_report = 0, 100_000
         for x, y, files, rows in loader:
             x, y = x.to(device), y.to(device)
             optimizer.zero_grad(set_to_none=True)
-            prediction_loss = F.huber_loss(model(x), y)
-            loss = prediction_loss
-            if model.project is not None:
-                loss = loss + .1 * model.contrastive_loss(x, files.to(device), rows.to(device), rng)
+            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=args.bf16):
+                prediction_loss = F.huber_loss(model(x), y)
+                loss = prediction_loss
+                if model.multivariate:
+                    normal = (files < args.normal_count).to(device)
+                    current = torch.cat((x[:, 1:], y[:, None]), dim=1)
+                    hidden = torch.randint(3, (len(x),), generator=rng, device=device)
+                    expected = model.cross_prediction(current, hidden)
+                    actual = y.gather(1, hidden[:, None]).squeeze(1)
+                    cross_loss = F.huber_loss(expected, actual, reduction='none')
+                    loss = loss + (cross_loss * normal).sum() / normal.sum().clamp_min(1)
+                selection_loss = loss
+                if model.project is not None:
+                    loss = loss + .1 * model.contrastive_loss(x, files.to(device), rows.to(device), rng)
             loss.backward()
             optimizer.step()
-            total += prediction_loss.detach() * len(x)
+            total += selection_loss.detach() * len(x)
+            seen += len(x)
+            if seen >= next_report:
+                print(f'  epoch {epoch+1}: {seen:,}/{len(train_set):,} windows', flush=True)
+                next_report += 100_000
         metric = float(total) / len(train_set)
         if not np.isfinite(metric):
             raise RuntimeError('Training Huber loss is not finite')
@@ -174,11 +204,20 @@ def train(model, train_set, args, device, checkpoint_path, identity):
                              weights=weights, best_weights=best, optimizer=optimizer.state_dict(),
                              shuffle_rng=shuffle.get_state(), augmentation_rng=rng.get_state()),
                         checkpoint_path)
-        print(f'  epoch {epoch+1}: train Huber {metric:.9g} | checkpoint saved | patience {stale}/3',
+        print(f'  epoch {epoch+1}: train prediction loss {metric:.9g} | checkpoint saved | patience {stale}/3',
               flush=True)
         if stale == 3:
             print(f'  early stop at epoch {epoch+1}', flush=True)
     model.load_state_dict(best)
+
+
+def combine_channels(residuals, labels, scales):
+    scores = np.full(len(labels), np.nan, dtype=np.float32)
+    for code, phase in enumerate(HEALTH_PHASES):
+        if phase in scales:
+            mask = labels == code
+            scores[mask] = (np.abs(residuals[mask]) / scales[phase]).max(axis=1)
+    return scores
 
 
 def phase_errors(records, errors):
@@ -188,7 +227,7 @@ def phase_errors(records, errors):
         values = errors[offset:offset + len(rows)]
         offset += len(rows)
         for code, phase in enumerate(HEALTH_PHASES):
-            mask = rec['labels'][rows] == code
+            mask = (rec['labels'][rows] == code) & np.isfinite(values)
             count = int(mask.sum())
             yield dict(file=rec['name'], phase=phase, count=count,
                        p99=float(np.quantile(values[mask], .99)) if count else None,
@@ -223,9 +262,10 @@ def score(details, baseline):
 def plot_sample(rec, curves, results, output):
     from matplotlib import pyplot as plt
     plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'Noto Sans CJK JP', 'DejaVu Sans']
-    fig, axes = plt.subplots(4, 1, sharex=True, figsize=(14, 9))
+    fig, axes = plt.subplots(1 + len(curves), 1, sharex=True, figsize=(14, 9))
     seconds = rec['seconds']
-    axes[0].plot(seconds, rec['raw'], lw=.6)
+    rpm = rec['raw'][:, 0] if rec['raw'].ndim == 2 else rec['raw']
+    axes[0].plot(seconds, np.where(rec['valid'], rpm, np.nan), lw=.6)
     axes[0].set_ylabel('N_TC')
     for span in rec['spans']:
         phase = span['label']
@@ -239,12 +279,14 @@ def plot_sample(rec, curves, results, output):
             axis.axvspan(start, end, color=f'C{code}', alpha=.12)
         axes[0].annotate(str(code + 1), ((start+end)/2, .92),
                          xycoords=('data', 'axes fraction'), ha='center')
-        for axis, model in zip(axes[1:], MODELS):
+        for axis, model in zip(axes[1:], curves):
             if results[model][rec['name']]['top_phase'] == phase:
                 axis.axvspan(start, end, color=f'C{code}', alpha=.32)
-    for axis, model in zip(axes[1:], MODELS):
-        axis.plot(seconds[rec['rows']], curves[model], lw=.6)
-        axis.set_ylabel('绝对误差')
+    for axis, model in zip(axes[1:], curves):
+        trace = np.full(len(seconds), np.nan)
+        trace[rec['rows']] = curves[model]
+        axis.plot(seconds, trace, lw=.6)
+        axis.set_ylabel('异常分')
         axis.set_title(model, loc='left')
     axes[-1].set_xlabel('记录开始后秒数')
     fig.suptitle(rec['name'] + '\n' + '   '.join(f'{i+1} {p}' for i, p in enumerate(HEALTH_PHASES)))
@@ -271,6 +313,9 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--train-only', action='store_true')
     mode.add_argument('--checkpoints', type=Path, help='Score data/test without training')
+    mode.add_argument('--train-all', action='store_true',
+                      help='Fit on all valid normal and abnormal windows without a holdout')
+    parser.add_argument('--models', choices=MODELS, nargs='+', default=MODELS)
     parser.add_argument('--calibrate-abnormal', action='store_true',
                         help='Use labeled abnormal files to select the alarm threshold')
     parser.add_argument('--data', type=Path, default=ROOT / 'data')
@@ -283,6 +328,7 @@ def main():
     parser.add_argument('--resume', action='store_true',
                         help='Resume training from epoch checkpoints in --output')
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+    parser.add_argument('--bf16', action='store_true', help='Use CUDA BF16 mixed precision')
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 2:
         parser.error('epochs must be positive and batch-size must be at least 2')
@@ -295,38 +341,51 @@ def main():
         parser.error('--eval-batch-size must be positive')
     if device.type == 'cuda' and not torch.cuda.is_available():
         parser.error('CUDA unavailable; check the NVIDIA driver and Docker GPU access')
+    if args.bf16 and (device.type != 'cuda' or not torch.cuda.is_bf16_supported()):
+        parser.error('--bf16 requires CUDA BF16 support')
     if device.type == 'cpu':
         torch.set_num_threads(min(torch.get_num_threads(), 4))
     normal = telemetry_files(args.data / 'normal')
     test_paths = telemetry_files(args.data / 'test')
-    abnormal = telemetry_files(args.data / 'abnormal') if args.calibrate_abnormal else []
+    abnormal = telemetry_files(args.data / 'abnormal') if args.calibrate_abnormal or args.train_all else []
     if args.checkpoints and args.calibrate_abnormal:
         parser.error('--calibrate-abnormal is only available during training')
-    if args.calibrate_abnormal and not abnormal:
-        parser.error('--calibrate-abnormal requires CSV or TXT files in data/abnormal')
+    if (args.calibrate_abnormal or args.train_all) and not abnormal:
+        parser.error('This mode requires CSV or TXT files in data/abnormal')
     if args.checkpoints and not test_paths:
         parser.error('Inference requires CSV or TXT files in data/test')
     if not args.checkpoints and not normal:
         parser.error('No normal training CSV or TXT files found')
     if args.checkpoints and args.checkpoints.resolve() == args.output.resolve():
         parser.error('Use a separate output directory for inference')
-    paths = dict(train=[] if args.checkpoints else normal, calibration=abnormal,
-                 test=[] if args.train_only else test_paths)
+    paths = dict(train=[] if args.checkpoints else normal + (abnormal if args.train_all else []),
+                 calibration=[] if args.train_all else abnormal,
+                 test=[] if args.train_only or args.train_all else test_paths)
     column_map = read_column_map(args.column_map) if args.column_map else None
-    records = {split: [load(path, column_map, args.encoding) for path in files]
+    multivariate = True
+    if args.checkpoints:
+        formats = {tuple(torch.load(args.checkpoints / f'model-{MODELS.index(name)+1}.pt',
+                                    map_location='cpu', weights_only=True).get('channels', ['N_TC']))
+                   for name in args.models}
+        if len(formats) != 1 or next(iter(formats)) not in {CHANNELS, ('N_TC',)}:
+            raise ValueError('Choose checkpoints with matching input channels')
+        multivariate = formats == {CHANNELS}
+    args.normal_count = len(normal)
+    records = {split: [load(path, column_map, args.encoding, multivariate) for path in files]
                for split, files in paths.items()}
     if not args.checkpoints:
-        training_values = np.concatenate([rec['raw'] for rec in records['train']])
-        finite = training_values[np.isfinite(training_values)]
-        mean, scale = float(finite.mean(dtype=np.float64)), float(finite.std(dtype=np.float64))
-        if not np.isfinite([mean, scale]).all() or scale <= 0:
-            raise ValueError('Invalid N_TC training mean or standard deviation')
+        finite = np.concatenate([rec['raw'][rec['valid']] for rec in records['train'][:len(normal)]])
+        mean = finite.mean(axis=0, dtype=np.float64).tolist()
+        scale = finite.std(axis=0, dtype=np.float64).tolist()
+        if not np.isfinite([mean, scale]).all() or np.any(np.asarray(scale) <= 0):
+            raise ValueError('Invalid normal training channel statistics')
         for group in records.values():
             for rec in group:
-                rec['values'] = (rec['raw'] - mean) / scale
+                rec['values'] = ((rec['raw'] - mean) / scale).astype(np.float32)
     else:
         mean = scale = None
-    train_set = Windows(records['train'], stride=16)
+    stride = 1 if args.train_all else 16
+    train_set = Windows(records['train'], stride=stride)
     sets = {split: Windows(group) for split, group in records.items()}
     args.output.mkdir(parents=True, exist_ok=True)
     output = args.output
@@ -335,7 +394,14 @@ def main():
         (output / name).write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False),
                                    encoding='utf-8')
 
-    write_json('split.json', dict(seed=SEED, epochs=args.epochs, mean=mean, scale=scale,
+    write_json('split.json', dict(channels=list(CHANNELS) if multivariate else ['N_TC'], phases=list(HEALTH_PHASES), seed=SEED, epochs=args.epochs, mean=mean, scale=scale,
+                                device=str(device), batch_size=args.batch_size, train_all=args.train_all, bf16=args.bf16,
+                                training_stride=stride, training_windows=len(train_set),
+                                training_windows_by_file=[
+                                    dict(file=path.relative_to(args.data).as_posix(),
+                                         windows=len(rec['rows'][::stride]))
+                                    for path, rec in zip(paths['train'], records['train'])
+                                ],
                                 aggregation='weighted_mean', phase_weights=PHASE_WEIGHTS,
                                 files={s: [p.relative_to(args.data).as_posix() for p in files]
                                        for s, files in paths.items()}))
@@ -353,19 +419,22 @@ def main():
                           phase=[HEALTH_PHASES[i] if i >= 0 else '' for i in rec['labels'][rec['rows']]]))
         for rec in test
     ], ignore_index=True) if test else None
-    for index, name in enumerate(MODELS):
+    print(f'Training windows: {len(train_set):,} from {len(paths["train"])} files', flush=True)
+    for name in dict.fromkeys(args.models):
+        index = MODELS.index(name)
         print(f'{name} ({device})', flush=True)
         torch.manual_seed(SEED)
-        model = Forecaster(WINDOW, transformer=index > 0, contrastive=index == 2).to(device)
+        model = Forecaster(WINDOW, transformer=index > 0, contrastive=index == 2, multivariate=multivariate).to(device)
         checkpoint_name = f'model-{index+1}.pt'
         if args.checkpoints:
             checkpoint = torch.load(args.checkpoints / checkpoint_name, map_location='cpu', weights_only=True)
             if (checkpoint['model'] != name or checkpoint['window'] != WINDOW
                     or checkpoint.get('phase_weights') != PHASE_WEIGHTS):
                 raise ValueError(f'Incompatible model or scoring configuration: {checkpoint_name}')
+            channel_scales = checkpoint.get('channel_scales', {})
             model.load_state_dict(checkpoint['weights'])
             for rec in test:
-                rec['values'] = (rec['raw'] - checkpoint['mean']) / checkpoint['scale']
+                rec['values'] = ((rec['raw'] - checkpoint['mean']) / checkpoint['scale']).astype(np.float32)
             baseline, threshold = checkpoint['baseline'], checkpoint['threshold']
             reference_scores, abnormal_scores = {}, {}
             threshold_source = checkpoint.get('threshold_source', 'normal_training_max')
@@ -375,9 +444,25 @@ def main():
                             files=[(path.name, path.stat().st_size, path.stat().st_mtime_ns)
                                    for path in paths['train']],
                             column_map=column_map, encoding=args.encoding)
+            if args.train_all:
+                identity.update(stride=stride, train_all=True)
+            if args.bf16:
+                identity['bf16'] = True
             train(model, train_set, args, device, output / f'training-{index+1}.pt', identity)
-            train_errors = evaluate(model, DataLoader(sets['train'], eval_batch), device, 'normal calibration')
-            references = list(phase_errors(records['train'], train_errors))
+            train_errors = evaluate(model, DataLoader(sets['train'], eval_batch), device,
+                                    'in-sample scoring' if args.train_all else 'normal calibration')
+            channel_scales = {}
+            if multivariate:
+                labels = np.concatenate([rec['labels'][rec['rows']] for rec in records['train']])
+                n = sum(len(rec['rows']) for rec in records['train'][:len(normal)])
+                for code, phase in enumerate(HEALTH_PHASES):
+                    selected = train_errors[:n][labels[:n] == code]
+                    if len(selected):
+                        channel_scales[phase] = np.maximum(np.quantile(np.abs(selected), .99, axis=0), 1e-6).tolist()
+                train_errors = combine_channels(train_errors, labels, channel_scales)
+            training_details = list(phase_errors(records['train'], train_errors))
+            normal_detail_count = len(normal) * len(HEALTH_PHASES)
+            references = training_details[:normal_detail_count]
             baseline = {}
             for phase in HEALTH_PHASES:
                 values = [r['p99'] for r in references if r['phase'] == phase and r['p99'] is not None]
@@ -385,19 +470,39 @@ def main():
                     baseline[phase] = float(np.median(values))
             reference_scores = score(references, baseline)
             abnormal_scores = {}
-            if len(sets['calibration']):
-                residuals = evaluate(model, DataLoader(sets['calibration'], eval_batch), device, 'abnormal calibration')
+            if args.train_all:
+                abnormal_scores = score(training_details[normal_detail_count:], baseline)
+            elif len(sets['calibration']):
+                residuals = evaluate(model, DataLoader(sets['calibration'], eval_batch), device,
+                                     'abnormal calibration')
+                if multivariate:
+                    labels = np.concatenate([rec['labels'][rec['rows']] for rec in records['calibration']])
+                    residuals = combine_channels(residuals, labels, channel_scales)
                 abnormal_scores = score(list(phase_errors(records['calibration'], residuals)), baseline)
             threshold = calibrated_threshold(reference_scores, abnormal_scores)
             threshold_source = ('labeled_calibration' if any(r['score'] is not None for r in abnormal_scores.values())
                                 else 'normal_training_max')
+            if args.train_all:
+                threshold_source = f'in_sample_{threshold_source}'
             save_checkpoint(dict(weights={key: tensor.cpu() for key, tensor in model.state_dict().items()},
-                            model=name, window=WINDOW, mean=mean, scale=scale,
+                            model=name, window=WINDOW, channels=list(CHANNELS), channel_scales=channel_scales, mean=mean, scale=scale,
                             baseline=baseline, threshold=threshold, phase_weights=PHASE_WEIGHTS,
                             threshold_source=threshold_source), output / checkpoint_name)
         if points is not None:
             test_errors = (evaluate(model, DataLoader(sets['test'], eval_batch), device, 'test inference')
                            if len(sets['test']) else np.empty(0))
+            if multivariate:
+                test_errors = test_errors.reshape(-1, 6)
+                labels = np.concatenate([rec['labels'][rec['rows']] for rec in test])
+                actual = np.concatenate([rec['raw'][rec['rows']] for rec in test])
+                scales = checkpoint['scale'] if args.checkpoints else scale
+                for i, channel in enumerate(CHANNELS):
+                    points[channel] = actual[:, i]
+                    for j, task in enumerate(('joint', 'cross')):
+                        residual = test_errors[:, 3*j+i] * scales[i]
+                        points[f'{name}_{task}_{channel}_residual'] = residual
+                        points[f'{name}_{task}_{channel}_expected'] = actual[:, i] - residual
+                test_errors = combine_channels(test_errors, labels, channel_scales)
             current = list(phase_errors(test, test_errors))
             result = score(current, baseline)
             model_results[name] = result

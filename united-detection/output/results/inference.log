@@ -1,0 +1,37 @@
+Training windows: 0 from 0 files
+TCN+Transformer (cuda)
+  test inference: scoring 1,557,955 points
+  test inference: 100,096/1,557,955 points
+  test inference: 200,192/1,557,955 points
+  test inference: 300,032/1,557,955 points
+  test inference: 400,128/1,557,955 points
+  test inference: 500,224/1,557,955 points
+  test inference: 600,064/1,557,955 points
+  test inference: 700,160/1,557,955 points
+  test inference: 800,000/1,557,955 points
+  test inference: 900,096/1,557,955 points
+  test inference: 1,000,192/1,557,955 points
+  test inference: 1,100,032/1,557,955 points
+  test inference: 1,200,128/1,557,955 points
+  test inference: 1,300,224/1,557,955 points
+  test inference: 1,400,064/1,557,955 points
+  test inference: 1,500,160/1,557,955 points
+  test inference: complete
+TCN+Transformer+CL (cuda)
+  test inference: scoring 1,557,955 points
+  test inference: 100,096/1,557,955 points
+  test inference: 200,192/1,557,955 points
+  test inference: 300,032/1,557,955 points
+  test inference: 400,128/1,557,955 points
+  test inference: 500,224/1,557,955 points
+  test inference: 600,064/1,557,955 points
+  test inference: 700,160/1,557,955 points
+  test inference: 800,000/1,557,955 points
+  test inference: 900,096/1,557,955 points
+  test inference: 1,000,192/1,557,955 points
+  test inference: 1,100,032/1,557,955 points
+  test inference: 1,200,128/1,557,955 points
+  test inference: 1,300,224/1,557,955 points
+  test inference: 1,400,064/1,557,955 points
+  test inference: 1,500,160/1,557,955 points
+  test inference: complete

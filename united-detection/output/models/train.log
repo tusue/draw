@@ -1,0 +1,134 @@
+Training windows: 1,557,955 from 18 files
+TCN+Transformer (cuda)
+  epoch 1: 100,096/1,557,955 windows
+  epoch 1: 200,192/1,557,955 windows
+  epoch 1: 300,032/1,557,955 windows
+  epoch 1: 400,128/1,557,955 windows
+  epoch 1: 500,224/1,557,955 windows
+  epoch 1: 600,064/1,557,955 windows
+  epoch 1: 700,160/1,557,955 windows
+  epoch 1: 800,000/1,557,955 windows
+  epoch 1: 900,096/1,557,955 windows
+  epoch 1: 1,000,192/1,557,955 windows
+  epoch 1: 1,100,032/1,557,955 windows
+  epoch 1: 1,200,128/1,557,955 windows
+  epoch 1: 1,300,224/1,557,955 windows
+  epoch 1: 1,400,064/1,557,955 windows
+  epoch 1: 1,500,160/1,557,955 windows
+  epoch 1: train prediction loss 0.0152278585 | checkpoint saved | patience 0/3
+  epoch 2: 100,096/1,557,955 windows
+  epoch 2: 200,192/1,557,955 windows
+  epoch 2: 300,032/1,557,955 windows
+  epoch 2: 400,128/1,557,955 windows
+  epoch 2: 500,224/1,557,955 windows
+  epoch 2: 600,064/1,557,955 windows
+  epoch 2: 700,160/1,557,955 windows
+  epoch 2: 800,000/1,557,955 windows
+  epoch 2: 900,096/1,557,955 windows
+  epoch 2: 1,000,192/1,557,955 windows
+  epoch 2: 1,100,032/1,557,955 windows
+  epoch 2: 1,200,128/1,557,955 windows
+  epoch 2: 1,300,224/1,557,955 windows
+  epoch 2: 1,400,064/1,557,955 windows
+  epoch 2: 1,500,160/1,557,955 windows
+  epoch 2: train prediction loss 0.00930041994 | checkpoint saved | patience 0/3
+  epoch 3: 100,096/1,557,955 windows
+  epoch 3: 200,192/1,557,955 windows
+  epoch 3: 300,032/1,557,955 windows
+  epoch 3: 400,128/1,557,955 windows
+  epoch 3: 500,224/1,557,955 windows
+  epoch 3: 600,064/1,557,955 windows
+  epoch 3: 700,160/1,557,955 windows
+  epoch 3: 800,000/1,557,955 windows
+  epoch 3: 900,096/1,557,955 windows
+  epoch 3: 1,000,192/1,557,955 windows
+  epoch 3: 1,100,032/1,557,955 windows
+  epoch 3: 1,200,128/1,557,955 windows
+  epoch 3: 1,300,224/1,557,955 windows
+  epoch 3: 1,400,064/1,557,955 windows
+  epoch 3: 1,500,160/1,557,955 windows
+  epoch 3: train prediction loss 0.00871026392 | checkpoint saved | patience 0/3
+  in-sample scoring: scoring 1,557,955 points
+  in-sample scoring: 100,096/1,557,955 points
+  in-sample scoring: 200,192/1,557,955 points
+  in-sample scoring: 300,032/1,557,955 points
+  in-sample scoring: 400,128/1,557,955 points
+  in-sample scoring: 500,224/1,557,955 points
+  in-sample scoring: 600,064/1,557,955 points
+  in-sample scoring: 700,160/1,557,955 points
+  in-sample scoring: 800,000/1,557,955 points
+  in-sample scoring: 900,096/1,557,955 points
+  in-sample scoring: 1,000,192/1,557,955 points
+  in-sample scoring: 1,100,032/1,557,955 points
+  in-sample scoring: 1,200,128/1,557,955 points
+  in-sample scoring: 1,300,224/1,557,955 points
+  in-sample scoring: 1,400,064/1,557,955 points
+  in-sample scoring: 1,500,160/1,557,955 points
+  in-sample scoring: complete
+TCN+Transformer+CL (cuda)
+  epoch 1: 100,096/1,557,955 windows
+  epoch 1: 200,192/1,557,955 windows
+  epoch 1: 300,032/1,557,955 windows
+  epoch 1: 400,128/1,557,955 windows
+  epoch 1: 500,224/1,557,955 windows
+  epoch 1: 600,064/1,557,955 windows
+  epoch 1: 700,160/1,557,955 windows
+  epoch 1: 800,000/1,557,955 windows
+  epoch 1: 900,096/1,557,955 windows
+  epoch 1: 1,000,192/1,557,955 windows
+  epoch 1: 1,100,032/1,557,955 windows
+  epoch 1: 1,200,128/1,557,955 windows
+  epoch 1: 1,300,224/1,557,955 windows
+  epoch 1: 1,400,064/1,557,955 windows
+  epoch 1: 1,500,160/1,557,955 windows
+  epoch 1: train prediction loss 0.0166638117 | checkpoint saved | patience 0/3
+  epoch 2: 100,096/1,557,955 windows
+  epoch 2: 200,192/1,557,955 windows
+  epoch 2: 300,032/1,557,955 windows
+  epoch 2: 400,128/1,557,955 windows
+  epoch 2: 500,224/1,557,955 windows
+  epoch 2: 600,064/1,557,955 windows
+  epoch 2: 700,160/1,557,955 windows
+  epoch 2: 800,000/1,557,955 windows
+  epoch 2: 900,096/1,557,955 windows
+  epoch 2: 1,000,192/1,557,955 windows
+  epoch 2: 1,100,032/1,557,955 windows
+  epoch 2: 1,200,128/1,557,955 windows
+  epoch 2: 1,300,224/1,557,955 windows
+  epoch 2: 1,400,064/1,557,955 windows
+  epoch 2: 1,500,160/1,557,955 windows
+  epoch 2: train prediction loss 0.0110704492 | checkpoint saved | patience 0/3
+  epoch 3: 100,096/1,557,955 windows
+  epoch 3: 200,192/1,557,955 windows
+  epoch 3: 300,032/1,557,955 windows
+  epoch 3: 400,128/1,557,955 windows
+  epoch 3: 500,224/1,557,955 windows
+  epoch 3: 600,064/1,557,955 windows
+  epoch 3: 700,160/1,557,955 windows
+  epoch 3: 800,000/1,557,955 windows
+  epoch 3: 900,096/1,557,955 windows
+  epoch 3: 1,000,192/1,557,955 windows
+  epoch 3: 1,100,032/1,557,955 windows
+  epoch 3: 1,200,128/1,557,955 windows
+  epoch 3: 1,300,224/1,557,955 windows
+  epoch 3: 1,400,064/1,557,955 windows
+  epoch 3: 1,500,160/1,557,955 windows
+  epoch 3: train prediction loss 0.00962023333 | checkpoint saved | patience 0/3
+  in-sample scoring: scoring 1,557,955 points
+  in-sample scoring: 100,096/1,557,955 points
+  in-sample scoring: 200,192/1,557,955 points
+  in-sample scoring: 300,032/1,557,955 points
+  in-sample scoring: 400,128/1,557,955 points
+  in-sample scoring: 500,224/1,557,955 points
+  in-sample scoring: 600,064/1,557,955 points
+  in-sample scoring: 700,160/1,557,955 points
+  in-sample scoring: 800,000/1,557,955 points
+  in-sample scoring: 900,096/1,557,955 points
+  in-sample scoring: 1,000,192/1,557,955 points
+  in-sample scoring: 1,100,032/1,557,955 points
+  in-sample scoring: 1,200,128/1,557,955 points
+  in-sample scoring: 1,300,224/1,557,955 points
+  in-sample scoring: 1,400,064/1,557,955 points
+  in-sample scoring: 1,500,160/1,557,955 points
+  in-sample scoring: complete
+Saved models and calibration; no test inference performed.
